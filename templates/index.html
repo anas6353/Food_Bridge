@@ -1,50 +1,845 @@
-<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>FoodBridge</title>
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>FoodBridge</title>
 <style>
-body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:10px}
-input,select,textarea,button{display:block;width:100%;margin:6px 0;padding:8px}
-.card{border:1px solid #ccc;padding:10px;margin:8px 0;border-radius:6px}
-</style></head><body>
-<h2>FoodBridge</h2>
-<input id="title" placeholder="Food title (e.g. Biryani)">
-<textarea id="desc" placeholder="Description"></textarea>
-<button onclick="aiDesc()">AI Description</button>
-<select id="type"><option value="donate">Donate</option><option value="sell">Sell</option></select>
-<input id="qty" placeholder="Quantity (e.g. 5 plates)">
-<input id="price" type="number" placeholder="Price (sell ke liye)">
-<button onclick="aiPrice()">AI Price Suggest</button>
-<button onclick="add()">Add Listing</button>
-<h3>Nearby (10 km)</h3>
-<select id="filter" onchange="load()">
-<option value="">All</option><option value="donate">Donate</option><option value="sell">Sell</option></select>
-<div id="list"></div>
+:root{--accent:#0f766e;--accent-dark:#115e59;--accent-soft:#dff5f0;--ink:#17211f;--muted:#64726f;--line:#dce5e2;--bg:#f5f8f7;--card:#fff;--danger:#b42318;--success:#067647;--shadow:0 10px 28px rgba(23,33,31,.08);--radius:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Segoe UI,system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.58}
+[hidden]{display:none!important}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px clamp(18px,4vw,52px);background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:44px;height:44px;border-radius:14px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;letter-spacing:.5px}
+h1,h2,h3,p{margin:0}
+h1{font-size:20px}
+h2{font-size:clamp(22px,3vw,30px)}
+h3{font-size:18px}
+.brand p,.muted{color:var(--muted);font-size:13px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.user-chip{font-size:13px;color:var(--accent-dark);background:var(--accent-soft);padding:7px 11px;border-radius:999px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,4vw,42px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.auth-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:start;margin-top:24px}
+.hero-copy{padding:34px;border-radius:24px;background:linear-gradient(145deg,#0f766e,#134e4a);color:#fff;min-height:280px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow)}
+.hero-copy p{color:#d4efea;max-width:440px}
+.hero-copy h2{max-width:430px;margin:18px 0}
+.hero-points{display:grid;gap:10px;margin-top:24px;color:#e8fffa;font-size:14px}
+.auth-grid{display:grid;gap:16px}
+.form-card{padding:24px}
+.form-card.wide{max-width:760px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+label{display:grid;gap:6px;font-size:13px;font-weight:650;color:#34413e}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fbfdfc;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+textarea{resize:vertical;min-height:104px}
+.button-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button.primary,button.secondary,button.ghost,button.danger{min-height:40px;border-radius:10px;padding:9px 14px;font-weight:700;border:1px solid transparent;transition:transform .15s,background .15s}
+button.primary{background:var(--accent);color:#fff}
+button.primary:hover:not(:disabled){background:var(--accent-dark);transform:translateY(-1px)}
+button.secondary{background:var(--accent-soft);color:var(--accent-dark);border-color:#c8ebe4}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+button.danger{background:#fff1f0;color:var(--danger);border-color:#ffd5d2}
+.location-bar{margin-top:20px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.location-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.location-controls input{width:132px}
+.tabs{display:flex;gap:8px;margin:22px 0;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{border:0;background:transparent;color:var(--muted);padding:9px 13px;border-radius:9px;font-weight:700}
+.tab.active{background:var(--accent-soft);color:var(--accent-dark)}
+.tab-panel{display:grid;gap:18px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap}
+.filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.filters label{min-width:150px}
+.listing-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+.listing-card{padding:18px;display:flex;flex-direction:column;gap:12px;min-height:210px}
+.listing-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.listing-title{font-size:17px;font-weight:800;word-break:break-word}
+.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;text-transform:capitalize;white-space:nowrap}
+.badge.donate{background:var(--accent);color:#fff}
+.badge.sell{background:#eef3f1;color:#35433f;border:1px solid var(--line)}
+.listing-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13px;color:var(--muted)}
+.listing-meta strong{display:block;color:var(--ink);font-size:14px}
+.price-line{font-size:20px;font-weight:850;color:var(--accent-dark)}
+.empty{grid-column:1/-1;padding:34px;text-align:center;color:var(--muted);border:1px dashed #c7d5d1;border-radius:var(--radius);background:rgba(255,255,255,.5)}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 0}
+.pager span{font-size:13px;color:var(--muted)}
+.order-list{display:grid;gap:12px}
+.order-card{padding:15px 17px;display:grid;grid-template-columns:1.2fr .7fr .7fr .8fr auto;gap:12px;align-items:center;font-size:14px}
+.order-card small{display:block;color:var(--muted);font-size:11px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat-card{padding:17px}
+.stat-card span{display:block;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.stat-card strong{display:block;margin-top:5px;font-size:26px}
+.chart{height:156px;display:flex;align-items:end;gap:10px;padding:16px 4px 0;overflow-x:auto}
+.bar-col{min-width:48px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:6px;height:100%}
+.bar-value{font-size:11px;color:var(--muted)}
+.bar{width:100%;max-width:46px;min-height:3px;background:linear-gradient(180deg,#2ba69b,var(--accent));border-radius:7px 7px 3px 3px}
+.bar-label{font-size:11px;color:var(--muted);white-space:nowrap}
+.table-wrap{padding:16px;overflow:auto}
+.table-wrap h3{margin-bottom:12px}
+table{width:100%;border-collapse:collapse;min-width:690px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.table-actions{text-align:right}
+.toast-host{position:fixed;right:18px;top:84px;z-index:100;display:grid;gap:9px;max-width:min(360px,calc(100vw - 36px))}
+.toast{padding:12px 14px;border-radius:11px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;animation:toast-in .18s ease-out}
+.toast.success{border-color:#b7e4cf;color:var(--success)}
+.toast.error{border-color:#ffd0cc;color:var(--danger)}
+.toast.info{border-color:#bfe4df;color:var(--accent-dark)}
+@keyframes toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:820px){.auth-wrap{grid-template-columns:1fr}.hero-copy{min-height:auto}.form-grid{grid-template-columns:1fr}.order-card{grid-template-columns:1fr 1fr}.order-card .order-action{grid-column:1/-1}}
+@media(max-width:560px){.topbar{align-items:flex-start}.brand p{display:none}.location-bar{align-items:stretch}.location-controls input{width:calc(50% - 4px)}.listing-meta{grid-template-columns:1fr}.tabs{overflow-x:auto;flex-wrap:nowrap}.tab{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div id='toastHost' class='toast-host' aria-live='polite' aria-atomic='true'></div>
+<header class='topbar'>
+<div class='brand'><span class='brand-mark'>FB</span><div><h1>FoodBridge</h1><p>Share surplus food within 10 km</p></div></div>
+<div class='top-actions'><span id='userChip' class='user-chip' hidden></span><button id='logoutButton' class='ghost' type='button' hidden>Logout</button></div>
+</header>
+<main>
+<section id='authPanel' class='auth-wrap'>
+<div class='hero-copy'>
+<div><span class='badge donate'>Local food network</span><h2>Good food should find a good home.</h2><p>Donate or sell surplus meals to people nearby. Claim food securely and track every order in one place.</p></div>
+<div class='hero-points'><span>Nearby listings within 10 km</span><span>AI-assisted descriptions and pricing</span><span>Simple pickup coordination</span></div>
+</div>
+<div class='auth-grid'>
+<form id='loginForm' class='card form-card'>
+<h3>Welcome back</h3><p class='muted' style='margin:4px 0 16px'>Log in to browse and claim food.</p>
+<label>Email<input id='loginEmail' type='email' autocomplete='email' required></label>
+<label style='margin-top:12px'>Password<input id='loginPassword' type='password' autocomplete='current-password' required></label>
+<button class='primary' type='submit' style='width:100%;margin-top:16px'>Login</button>
+</form>
+<form id='registerForm' class='card form-card'>
+<h3>Create account</h3><p class='muted' style='margin:4px 0 16px'>Join the local food-sharing community.</p>
+<label>Name<input id='registerName' type='text' minlength='2' maxlength='80' autocomplete='name' required></label>
+<label style='margin-top:12px'>Email<input id='registerEmail' type='email' autocomplete='email' required></label>
+<label style='margin-top:12px'>Password<input id='registerPassword' type='password' minlength='8' maxlength='72' autocomplete='new-password' required></label>
+<button class='primary' type='submit' style='width:100%;margin-top:16px'>Register</button>
+</form>
+</div>
+</section>
+<section id='appPanel' hidden>
+<div class='location-bar card'>
+<div><strong>Location</strong><p id='locationStatus' class='muted'>Requesting browser location...</p></div>
+<div class='location-controls'><input id='latInput' type='number' step='any' min='-90' max='90' placeholder='Latitude' aria-label='Latitude'><input id='lngInput' type='number' step='any' min='-180' max='180' placeholder='Longitude' aria-label='Longitude'><button id='applyLocation' class='secondary' type='button'>Use coordinates</button></div>
+</div>
+<nav class='tabs' aria-label='Main sections'>
+<button class='tab active' type='button' data-tab='nearby'>Nearby</button>
+<button class='tab' type='button' data-tab='add'>Add Listing</button>
+<button class='tab' type='button' data-tab='orders'>My Orders</button>
+<button id='adminTabButton' class='tab' type='button' data-tab='admin' hidden>Admin</button>
+</nav>
+<section id='tab-nearby' class='tab-panel'>
+<div class='section-head'><div><h2>Nearby (10 km)</h2><p class='muted'>Available food around your current location.</p></div><div class='filters'><label>Type<select id='typeFilter'><option value=''>All</option><option value='donate'>Donate</option><option value='sell'>Sell</option></select></label><button id='refreshNearby' class='secondary' type='button'>Refresh</button></div></div>
+<div id='nearbyList' class='listing-grid'></div>
+<div class='pager'><button id='nearbyPrev' class='ghost' type='button'>Previous</button><span id='nearbyPageLabel'>Page 1</span><button id='nearbyNext' class='ghost' type='button'>Next</button></div>
+</section>
+<section id='tab-add' class='tab-panel' hidden>
+<div class='section-head'><div><h2>Add a listing</h2><p class='muted'>Share food from your current location.</p></div></div>
+<form id='listingForm' class='card form-card wide'>
+<div class='form-grid'>
+<label class='full'>Title<input id='listingTitle' type='text' minlength='3' maxlength='80' required></label>
+<label class='full'>Description<textarea id='listingDescription' maxlength='500' placeholder='What are you sharing?'></textarea></label>
+<label>Type<select id='listingType'><option value='donate'>Donate</option><option value='sell'>Sell</option></select></label>
+<label>Quantity<input id='listingQty' type='number' min='1' max='999' value='1' required></label>
+<label>Price (PKR)<input id='listingPrice' type='number' min='1' step='1' disabled></label>
+<label>Expiry hours<input id='listingHours' type='number' min='1' max='72' value='24' required></label>
+</div>
+<div class='button-row'><button id='aiDescription' class='secondary' type='button'>AI Description</button><button id='aiPrice' class='secondary' type='button' disabled>AI Price</button></div>
+<button class='primary' type='submit' style='margin-top:18px'>Publish listing</button>
+</form>
+</section>
+<section id='tab-orders' class='tab-panel' hidden>
+<div class='section-head'><div><h2>My orders</h2><p class='muted'>Claims and purchases you have made.</p></div><button id='refreshOrders' class='secondary' type='button'>Refresh</button></div>
+<div id='ordersList' class='order-list'></div>
+<div class='pager'><button id='ordersPrev' class='ghost' type='button'>Previous</button><span id='ordersPageLabel'>Page 1</span><button id='ordersNext' class='ghost' type='button'>Next</button></div>
+</section>
+<section id='tab-admin' class='tab-panel' hidden>
+<div class='section-head'><div><h2>Admin dashboard</h2><p class='muted'>Platform activity and account controls.</p></div><button id='refreshAdmin' class='secondary' type='button'>Refresh</button></div>
+<div id='statsCards' class='stats-grid'></div>
+<div class='card form-card'><h3>Listings in the last 7 days</h3><div id='chart' class='chart'></div></div>
+<div class='card table-wrap'><h3>Users</h3><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class='table-actions'>Action</th></tr></thead><tbody id='usersBody'></tbody></table><div class='pager'><button id='usersPrev' class='ghost' type='button'>Previous</button><span id='usersPageLabel'>Page 1</span><button id='usersNext' class='ghost' type='button'>Next</button></div></div>
+</section>
+</section>
+</main>
 <script>
-let lat, lng;
-const H={"Content-Type":"application/json"};
-navigator.geolocation.getCurrentPosition(p=>{
-  lat=p.coords.latitude; lng=p.coords.longitude; load();
-},()=>alert("Location allow karo"));
+const TOKEN_KEY = 'foodbridge_token';
+const state = {
+  user: null,
+  coords: null,
+  tab: 'nearby',
+  nearby: { page: 1, limit: 20, type: '', hasMore: false },
+  orders: { page: 1, limit: 20, pages: 1 },
+  users: { page: 1, limit: 20, pages: 1 },
+};
 
-async function load(){
-  const r=await fetch(`/api/nearby?lat=${lat}&lng=${lng}&type=${filter.value}`);
-  const d=await r.json();
-  list.innerHTML=d.map(i=>`<div class="card"><b>${i.title}</b> (${i.type})<br>
-  ${i.description}<br>Qty: ${i.qty} ${i.type=="sell"?"| Rs "+i.price:""}<br>
-  <button onclick="del('${i._id}')">Delete</button></div>`).join("")||"Kuch nahi mila";
+const $ = (id) => document.getElementById(id);
+const toastHost = $('toastHost');
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = String(text);
+  return element;
 }
-async function add(){
-  await fetch("/api/listings",{method:"POST",headers:H,body:JSON.stringify({
-    title:title.value,description:desc.value,type:type.value,
-    qty:qty.value,price:price.value||0,lat,lng})});
-  load();
+
+function clearNode(element) {
+  element.replaceChildren();
 }
-async function del(id){await fetch("/api/"+id,{method:"DELETE"});load();}
-async function aiDesc(){
-  const r=await fetch("/api/ai/describe",{method:"POST",headers:H,body:JSON.stringify({title:title.value})});
-  desc.value=(await r.json()).text;
+
+function toast(message, type = 'info') {
+  const item = node('div', 'toast ' + type, message);
+  toastHost.append(item);
+  window.setTimeout(() => item.remove(), 4500);
 }
-async function aiPrice(){
-  const r=await fetch("/api/ai/price",{method:"POST",headers:H,body:JSON.stringify({title:title.value,qty:qty.value})});
-  price.value=(await r.json()).price;
+
+class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
-</script></body></html>
+
+async function api(path, options = {}, auth = true) {
+  const headers = new Headers(options.headers || {});
+  let body = options.body;
+  if (body && typeof body !== 'string') {
+    body = JSON.stringify(body);
+    headers.set('Content-Type', 'application/json');
+  }
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) headers.set('Authorization', 'Bearer ' + token);
+
+  const response = await fetch(path, { ...options, body, headers });
+  const raw = await response.text();
+  let data = null;
+  if (raw) {
+    try { data = JSON.parse(raw); } catch { data = null; }
+  }
+
+  if (!response.ok) {
+    const code = data && data.error ? data.error.code : 'REQUEST_FAILED';
+    const message = data && data.error ? data.error.message : 'Request failed.';
+    if (response.status === 401 && auth && token) {
+      logout(false);
+      toast('Your session expired. Please log in again.', 'error');
+    }
+    throw new ApiError(response.status, code, message);
+  }
+  return data;
+}
+
+async function withButton(button, label, work) {
+  const wasDisabled = button.disabled;
+  const oldLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = label;
+  try {
+    return await work();
+  } finally {
+    button.disabled = wasDisabled;
+    button.textContent = oldLabel;
+  }
+}
+
+function formatMoney(value) {
+  return new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(Number(value || 0));
+}
+
+function formatDate(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function shortId(value) {
+  return value ? String(value).slice(0, 10) + '...' : '-';
+}
+
+function updateAuthUI() {
+  const signedIn = Boolean(state.user);
+  $('authPanel').hidden = signedIn;
+  $('appPanel').hidden = !signedIn;
+  $('logoutButton').hidden = !signedIn;
+  $('userChip').hidden = !signedIn;
+  $('adminTabButton').hidden = !signedIn || state.user.role !== 'admin';
+  $('userChip').textContent = signedIn ? state.user.name + ' | ' + state.user.role : '';
+  if (!signedIn || state.user.role !== 'admin') {
+    if (state.tab === 'admin') state.tab = 'nearby';
+  }
+}
+
+function logout(notify = true) {
+  localStorage.removeItem(TOKEN_KEY);
+  state.user = null;
+  state.tab = 'nearby';
+  updateAuthUI();
+  clearNode($('nearbyList'));
+  clearNode($('ordersList'));
+  clearNode($('usersBody'));
+  clearNode($('statsCards'));
+  clearNode($('chart'));
+  if (notify) toast('Logged out.', 'info');
+}
+
+async function completeLogin(data) {
+  localStorage.setItem(TOKEN_KEY, data.token);
+  state.user = data.user;
+  updateAuthUI();
+  showTab('nearby');
+  toast('Welcome, ' + data.user.name + '.', 'success');
+}
+
+async function loginWithCredentials(email, password) {
+  const data = await api('/api/auth/login', { method: 'POST', body: { email, password } }, false);
+  await completeLogin(data);
+}
+
+function setCoords(lat, lng, source) {
+  state.coords = { lat, lng };
+  $('latInput').value = Number(lat).toFixed(6);
+  $('lngInput').value = Number(lng).toFixed(6);
+  $('locationStatus').textContent = source + ': ' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5);
+  if (state.user) {
+    state.nearby.page = 1;
+    if (state.tab === 'nearby') loadNearby();
+  }
+}
+
+function requestBrowserLocation() {
+  if (!navigator.geolocation) {
+    $('locationStatus').textContent = 'Browser location is unavailable. Enter latitude and longitude below.';
+    return;
+  }
+  $('locationStatus').textContent = 'Requesting browser location...';
+  navigator.geolocation.getCurrentPosition(
+    (position) => setCoords(position.coords.latitude, position.coords.longitude, 'Browser location'),
+    () => {
+      $('locationStatus').textContent = 'Location access was denied or timed out. Enter latitude and longitude below.';
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+  );
+}
+
+function applyManualLocation() {
+  const lat = Number($('latInput').value);
+  const lng = Number($('lngInput').value);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    toast('Enter a valid latitude and longitude.', 'error');
+    return;
+  }
+  setCoords(lat, lng, 'Manual location');
+  toast('Location updated.', 'success');
+}
+
+function showTab(name) {
+  if (name === 'admin' && (!state.user || state.user.role !== 'admin')) return;
+  state.tab = name;
+  document.querySelectorAll('.tab').forEach((button) => {
+    button.classList.toggle('active', button.dataset.tab === name);
+  });
+  ['nearby', 'add', 'orders', 'admin'].forEach((tab) => {
+    $('tab-' + tab).hidden = tab !== name;
+  });
+  if (!state.user) return;
+  if (name === 'nearby') loadNearby();
+  if (name === 'orders') loadOrders();
+  if (name === 'admin') loadAdminData();
+}
+
+function emptyState(container, message) {
+  clearNode(container);
+  container.append(node('div', 'empty', message));
+}
+
+function metaBlock(label, value) {
+  const wrapper = node('div');
+  wrapper.append(node('span', '', label), node('strong', '', value));
+  return wrapper;
+}
+
+function listingCard(item) {
+  const card = node('article', 'card listing-card');
+  const top = node('div', 'listing-top');
+  top.append(node('div', 'listing-title', item.title));
+  top.append(node('span', 'badge ' + item.type, item.type));
+  card.append(top);
+  if (item.type === 'sell') {
+    card.append(node('div', 'price-line', 'PKR ' + formatMoney(item.price)));
+  }
+  const meta = node('div', 'listing-meta');
+  meta.append(metaBlock('Qty left', item.qty_left));
+  meta.append(metaBlock('Distance', (Number(item.distanceMeters) / 1000).toFixed(2) + ' km'));
+  meta.append(metaBlock('Expires', formatDate(item.expires_at)));
+  card.append(meta);
+
+  const action = node('button', 'primary', item.type === 'donate' ? 'Get' : 'Buy');
+  action.type = 'button';
+  action.addEventListener('click', () => {
+    withButton(action, 'Please wait...', async () => {
+      const raw = window.prompt('Quantity to claim (maximum ' + item.qty_left + '):', '1');
+      if (raw === null) return;
+      const qty = Number(raw);
+      if (!Number.isInteger(qty) || qty < 1 || qty > Number(item.qty_left)) {
+        toast('Enter a whole quantity between 1 and ' + item.qty_left + '.', 'error');
+        return;
+      }
+      try {
+        await api('/api/orders', { method: 'POST', body: { listing_id: item._id, qty } });
+        toast('Order confirmed.', 'success');
+        await loadNearby();
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
+  card.append(action);
+  return card;
+}
+
+async function loadNearby() {
+  if (!state.user) return;
+  if (!state.coords) {
+    emptyState($('nearbyList'), 'Set your location to see nearby food.');
+    return;
+  }
+  emptyState($('nearbyList'), 'Loading nearby listings...');
+  const params = new URLSearchParams({
+    lat: String(state.coords.lat),
+    lng: String(state.coords.lng),
+    page: String(state.nearby.page),
+    limit: String(state.nearby.limit),
+  });
+  if (state.nearby.type) params.set('type', state.nearby.type);
+  try {
+    const data = await api('/api/listings/nearby?' + params.toString());
+    clearNode($('nearbyList'));
+    if (!data.items.length) {
+      emptyState($('nearbyList'), 'No active listings match this location and filter.');
+    } else {
+      data.items.forEach((item) => $('nearbyList').append(listingCard(item)));
+    }
+    $('nearbyPageLabel').textContent = 'Page ' + state.nearby.page;
+    $('nearbyPrev').disabled = state.nearby.page <= 1;
+    state.nearby.hasMore = data.items.length === state.nearby.limit;
+    $('nearbyNext').disabled = !state.nearby.hasMore;
+  } catch (error) {
+    emptyState($('nearbyList'), 'Could not load nearby listings.');
+    toast(error.message, 'error');
+  }
+}
+
+function syncListingType() {
+  const donate = $('listingType').value === 'donate';
+  $('listingPrice').disabled = donate;
+  $('aiPrice').disabled = donate;
+  if (donate) $('listingPrice').value = '';
+}
+
+function aiErrorMessage(error) {
+  if (error.status === 503) return 'AI is temporarily unavailable. Please try again shortly.';
+  if (error.status === 429) return 'Too many AI requests. Please wait about a minute.';
+  return error.message;
+}
+
+async function requestAiDescription() {
+  const title = $('listingTitle').value.trim();
+  if (title.length < 3 || title.length > 80) {
+    toast('Enter a title between 3 and 80 characters first.', 'error');
+    return;
+  }
+  await withButton($('aiDescription'), 'Generating...', async () => {
+    try {
+      const data = await api('/api/ai/describe', { method: 'POST', body: { title } });
+      const tip = data.tip ? '\n\nTip: ' + data.tip : '';
+      $('listingDescription').value = (data.description + tip).slice(0, 500);
+      toast('Description generated.', 'success');
+    } catch (error) {
+      toast(aiErrorMessage(error), 'error');
+    }
+  });
+}
+
+async function requestAiPrice() {
+  if ($('listingType').value !== 'sell') return;
+  const title = $('listingTitle').value.trim();
+  const qty = Number($('listingQty').value);
+  if (title.length < 3 || title.length > 80) {
+    toast('Enter a title between 3 and 80 characters first.', 'error');
+    return;
+  }
+  if (!Number.isInteger(qty) || qty < 1) {
+    toast('Enter a valid quantity first.', 'error');
+    return;
+  }
+  await withButton($('aiPrice'), 'Suggesting...', async () => {
+    try {
+      const data = await api('/api/ai/price', { method: 'POST', body: { title, qty } });
+      if (data.price === null) {
+        toast('No price suggestion was available. Enter one manually.', 'info');
+        return;
+      }
+      $('listingPrice').value = data.price;
+      toast('Suggested price: PKR ' + formatMoney(data.price) + '.', 'success');
+    } catch (error) {
+      toast(aiErrorMessage(error), 'error');
+    }
+  });
+}
+
+async function submitListing(event) {
+  event.preventDefault();
+  if (!state.coords) {
+    toast('Set your location before publishing a listing.', 'error');
+    return;
+  }
+  const type = $('listingType').value;
+  const qty = Number($('listingQty').value);
+  const hours = Number($('listingHours').value);
+  const title = $('listingTitle').value.trim();
+  const description = $('listingDescription').value.trim();
+  const price = type === 'sell' ? Number($('listingPrice').value) : 0;
+  if (title.length < 3 || title.length > 80) {
+    toast('Title must be between 3 and 80 characters.', 'error');
+    return;
+  }
+  if (!Number.isInteger(qty) || qty < 1) {
+    toast('Quantity must be a whole number of at least 1.', 'error');
+    return;
+  }
+  if (!Number.isInteger(hours) || hours < 1 || hours > 72) {
+    toast('Expiry must be between 1 and 72 hours.', 'error');
+    return;
+  }
+  if (type === 'sell' && (!Number.isFinite(price) || price <= 0)) {
+    toast('Sell listings need a price greater than zero.', 'error');
+    return;
+  }
+  await withButton($('listingForm').querySelector('button[type=submit]'), 'Publishing...', async () => {
+    try {
+      await api('/api/listings', {
+        method: 'POST',
+        body: {
+          title,
+          description,
+          type,
+          price,
+          qty,
+          lat: state.coords.lat,
+          lng: state.coords.lng,
+          hours,
+        },
+      });
+      $('listingForm').reset();
+      $('listingType').value = 'donate';
+      syncListingType();
+      state.nearby.page = 1;
+      toast('Listing published.', 'success');
+      showTab('nearby');
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  });
+}
+
+function orderCard(order) {
+  const card = node('div', 'card order-card');
+  const identity = node('div');
+  identity.append(node('strong', '', 'Order ' + shortId(order._id)));
+  identity.append(node('small', '', 'Listing ' + shortId(order.listing_id)));
+  const qty = node('div');
+  qty.append(node('small', '', 'Quantity'), node('strong', '', order.qty));
+  const total = node('div');
+  total.append(node('small', '', 'Total'), node('strong', '', 'PKR ' + formatMoney(order.total_price)));
+  const status = node('div');
+  status.append(node('small', '', 'Status'), node('strong', '', order.status));
+  const created = node('div');
+  created.append(node('small', '', 'Created'), node('strong', '', formatDate(order.created_at)));
+  card.append(identity, qty, total, status, created);
+  return card;
+}
+
+async function loadOrders() {
+  if (!state.user) return;
+  emptyState($('ordersList'), 'Loading orders...');
+  const params = new URLSearchParams({
+    page: String(state.orders.page),
+    limit: String(state.orders.limit),
+  });
+  try {
+    const data = await api('/api/orders/mine?' + params.toString());
+    clearNode($('ordersList'));
+    if (!data.items.length) {
+      emptyState($('ordersList'), 'You have no orders yet.');
+    } else {
+      data.items.forEach((order) => $('ordersList').append(orderCard(order)));
+    }
+    state.orders.pages = Math.max(1, Number(data.pages || 1));
+    $('ordersPageLabel').textContent = 'Page ' + state.orders.page + ' of ' + state.orders.pages;
+    $('ordersPrev').disabled = state.orders.page <= 1;
+    $('ordersNext').disabled = state.orders.page >= state.orders.pages;
+  } catch (error) {
+    emptyState($('ordersList'), 'Could not load orders.');
+    toast(error.message, 'error');
+  }
+}
+
+function statCard(label, value) {
+  const card = node('div', 'card stat-card');
+  card.append(node('span', '', label), node('strong', '', value));
+  return card;
+}
+
+async function loadStats() {
+  if (!state.user || state.user.role !== 'admin') return;
+  try {
+    const data = await api('/api/admin/stats');
+    clearNode($('statsCards'));
+    const totalListings = Object.values(data.listings.by_type).reduce((sum, value) => sum + Number(value), 0);
+    $('statsCards').append(
+      statCard('Total listings', formatMoney(totalListings)),
+      statCard('Active listings', formatMoney(data.listings.by_status.active)),
+      statCard('Total orders', formatMoney(data.orders.total)),
+      statCard('Revenue', 'PKR ' + formatMoney(data.orders.revenue)),
+    );
+    const donorNames = data.top_donors.map((item) => item.name).filter(Boolean);
+    $('statsCards').append(statCard('Top donors', donorNames.length ? donorNames.slice(0, 2).join(', ') : '-'));
+
+    clearNode($('chart'));
+    const maxCount = Math.max(1, ...data.listings_per_day.map((item) => Number(item.count)));
+    data.listings_per_day.forEach((item) => {
+      const column = node('div', 'bar-col');
+      column.title = item.date + ': ' + item.count;
+      column.append(node('div', 'bar-value', item.count));
+      const bar = node('div', 'bar');
+      bar.style.height = Math.max(3, Math.round((Number(item.count) / maxCount) * 100)) + '%';
+      column.append(bar, node('div', 'bar-label', item.date.slice(5)));
+      $('chart').append(column);
+    });
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+}
+
+function userRow(user) {
+  const row = document.createElement('tr');
+  const name = document.createElement('td');
+  const email = document.createElement('td');
+  const role = document.createElement('td');
+  const status = document.createElement('td');
+  const actions = document.createElement('td');
+  name.textContent = user.name;
+  email.textContent = user.email;
+  role.textContent = user.role;
+  status.textContent = user.is_active ? 'Active' : 'Inactive';
+  actions.className = 'table-actions';
+
+  const button = node('button', user.is_active ? 'danger' : 'secondary', user.is_active ? 'Deactivate' : 'Activate');
+  button.type = 'button';
+  if (state.user && user.id === state.user.id) {
+    button.disabled = true;
+    button.textContent = 'Current user';
+  } else {
+    button.addEventListener('click', () => {
+      withButton(button, 'Saving...', async () => {
+        try {
+          await api('/api/admin/users/' + encodeURIComponent(user.id) + '/active', {
+            method: 'PATCH',
+            body: { is_active: !user.is_active },
+          });
+          toast(user.is_active ? 'User deactivated.' : 'User activated.', 'success');
+          await loadUsers();
+          await loadStats();
+        } catch (error) {
+          toast(error.message, 'error');
+        }
+      });
+    });
+  }
+  actions.append(button);
+  row.append(name, email, role, status, actions);
+  return row;
+}
+
+async function loadUsers() {
+  if (!state.user || state.user.role !== 'admin') return;
+  emptyState($('usersBody'), 'Loading users...');
+  const params = new URLSearchParams({
+    page: String(state.users.page),
+    limit: String(state.users.limit),
+  });
+  try {
+    const data = await api('/api/admin/users?' + params.toString());
+    clearNode($('usersBody'));
+    data.items.forEach((user) => $('usersBody').append(userRow(user)));
+    state.users.pages = Math.max(1, Number(data.pages || 1));
+    $('usersPageLabel').textContent = 'Page ' + state.users.page + ' of ' + state.users.pages;
+    $('usersPrev').disabled = state.users.page <= 1;
+    $('usersNext').disabled = state.users.page >= state.users.pages;
+  } catch (error) {
+    emptyState($('usersBody'), 'Could not load users.');
+    toast(error.message, 'error');
+  }
+}
+
+async function loadAdminData() {
+  await Promise.all([loadStats(), loadUsers()]);
+}
+
+async function init() {
+  syncListingType();
+  updateAuthUI();
+  requestBrowserLocation();
+
+  document.querySelectorAll('.tab').forEach((button) => {
+    button.addEventListener('click', () => showTab(button.dataset.tab));
+  });
+  $('logoutButton').addEventListener('click', () => logout(true));
+  $('applyLocation').addEventListener('click', applyManualLocation);
+
+  $('loginForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = $('loginForm').querySelector('button[type=submit]');
+    await withButton(button, 'Logging in...', async () => {
+      try {
+        await loginWithCredentials($('loginEmail').value.trim(), $('loginPassword').value);
+        $('loginForm').reset();
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
+
+  $('registerForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = $('registerEmail').value.trim();
+    const password = $('registerPassword').value;
+    const button = $('registerForm').querySelector('button[type=submit]');
+    await withButton(button, 'Creating...', async () => {
+      try {
+        await api('/api/auth/register', {
+          method: 'POST',
+          body: { name: $('registerName').value.trim(), email, password },
+        }, false);
+        await loginWithCredentials(email, password);
+        $('registerForm').reset();
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
+
+  $('typeFilter').addEventListener('change', () => {
+    state.nearby.type = $('typeFilter').value;
+    state.nearby.page = 1;
+    if (state.user) loadNearby();
+  });
+  $('refreshNearby').addEventListener('click', () => {
+    withButton($('refreshNearby'), 'Loading...', loadNearby);
+  });
+  $('nearbyPrev').addEventListener('click', () => {
+    if (state.nearby.page <= 1) return;
+    (async () => {
+      await withButton($('nearbyPrev'), 'Loading...', async () => {
+        state.nearby.page -= 1;
+        await loadNearby();
+      });
+      $('nearbyPrev').disabled = state.nearby.page <= 1;
+      $('nearbyNext').disabled = !state.nearby.hasMore;
+    })();
+  });
+  $('nearbyNext').addEventListener('click', () => {
+    (async () => {
+      await withButton($('nearbyNext'), 'Loading...', async () => {
+        state.nearby.page += 1;
+        await loadNearby();
+      });
+      $('nearbyPrev').disabled = state.nearby.page <= 1;
+      $('nearbyNext').disabled = !state.nearby.hasMore;
+    })();
+  });
+
+  $('listingType').addEventListener('change', syncListingType);
+  $('aiDescription').addEventListener('click', requestAiDescription);
+  $('aiPrice').addEventListener('click', requestAiPrice);
+  $('listingForm').addEventListener('submit', submitListing);
+
+  $('refreshOrders').addEventListener('click', () => {
+    withButton($('refreshOrders'), 'Loading...', loadOrders);
+  });
+  $('ordersPrev').addEventListener('click', () => {
+    if (state.orders.page <= 1) return;
+    (async () => {
+      await withButton($('ordersPrev'), 'Loading...', async () => {
+        state.orders.page -= 1;
+        await loadOrders();
+      });
+      $('ordersPrev').disabled = state.orders.page <= 1;
+      $('ordersNext').disabled = state.orders.page >= state.orders.pages;
+    })();
+  });
+  $('ordersNext').addEventListener('click', () => {
+    (async () => {
+      await withButton($('ordersNext'), 'Loading...', async () => {
+        state.orders.page += 1;
+        await loadOrders();
+      });
+      $('ordersPrev').disabled = state.orders.page <= 1;
+      $('ordersNext').disabled = state.orders.page >= state.orders.pages;
+    })();
+  });
+
+  $('refreshAdmin').addEventListener('click', () => {
+    withButton($('refreshAdmin'), 'Loading...', loadAdminData);
+  });
+  $('usersPrev').addEventListener('click', () => {
+    if (state.users.page <= 1) return;
+    (async () => {
+      await withButton($('usersPrev'), 'Loading...', async () => {
+        state.users.page -= 1;
+        await loadUsers();
+      });
+      $('usersPrev').disabled = state.users.page <= 1;
+      $('usersNext').disabled = state.users.page >= state.users.pages;
+    })();
+  });
+  $('usersNext').addEventListener('click', () => {
+    (async () => {
+      await withButton($('usersNext'), 'Loading...', async () => {
+        state.users.page += 1;
+        await loadUsers();
+      });
+      $('usersPrev').disabled = state.users.page <= 1;
+      $('usersNext').disabled = state.users.page >= state.users.pages;
+    })();
+  });
+
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return;
+  try {
+    const data = await api('/api/auth/me', {}, false);
+    state.user = data.user;
+    updateAuthUI();
+    showTab('nearby');
+  } catch (error) {
+    if (error.status === 401) {
+      logout(false);
+    } else {
+      toast(error.message, 'error');
+    }
+  }
+}
+
+init();
+</script>
+</body>
+</html>
