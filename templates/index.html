@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>FoodBridge</title>
+<style>
+body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:10px}
+input,select,textarea,button{display:block;width:100%;margin:6px 0;padding:8px}
+.card{border:1px solid #ccc;padding:10px;margin:8px 0;border-radius:6px}
+</style></head><body>
+<h2>FoodBridge</h2>
+<input id="title" placeholder="Food title (e.g. Biryani)">
+<textarea id="desc" placeholder="Description"></textarea>
+<button onclick="aiDesc()">AI Description</button>
+<select id="type"><option value="donate">Donate</option><option value="sell">Sell</option></select>
+<input id="qty" placeholder="Quantity (e.g. 5 plates)">
+<input id="price" type="number" placeholder="Price (sell ke liye)">
+<button onclick="aiPrice()">AI Price Suggest</button>
+<button onclick="add()">Add Listing</button>
+<h3>Nearby (10 km)</h3>
+<select id="filter" onchange="load()">
+<option value="">All</option><option value="donate">Donate</option><option value="sell">Sell</option></select>
+<div id="list"></div>
+<script>
+let lat, lng;
+const H={"Content-Type":"application/json"};
+navigator.geolocation.getCurrentPosition(p=>{
+  lat=p.coords.latitude; lng=p.coords.longitude; load();
+},()=>alert("Location allow karo"));
+
+async function load(){
+  const r=await fetch(`/api/nearby?lat=${lat}&lng=${lng}&type=${filter.value}`);
+  const d=await r.json();
+  list.innerHTML=d.map(i=>`<div class="card"><b>${i.title}</b> (${i.type})<br>
+  ${i.description}<br>Qty: ${i.qty} ${i.type=="sell"?"| Rs "+i.price:""}<br>
+  <button onclick="del('${i._id}')">Delete</button></div>`).join("")||"Kuch nahi mila";
+}
+async function add(){
+  await fetch("/api/listings",{method:"POST",headers:H,body:JSON.stringify({
+    title:title.value,description:desc.value,type:type.value,
+    qty:qty.value,price:price.value||0,lat,lng})});
+  load();
+}
+async function del(id){await fetch("/api/"+id,{method:"DELETE"});load();}
+async function aiDesc(){
+  const r=await fetch("/api/ai/describe",{method:"POST",headers:H,body:JSON.stringify({title:title.value})});
+  desc.value=(await r.json()).text;
+}
+async function aiPrice(){
+  const r=await fetch("/api/ai/price",{method:"POST",headers:H,body:JSON.stringify({title:title.value,qty:qty.value})});
+  price.value=(await r.json()).price;
+}
+</script></body></html>

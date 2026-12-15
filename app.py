@@ -1,0 +1,64 @@
+from flask import Flask, jsonify, render_template
+from pymongo.errors import PyMongoError
+
+from config import Config
+from db_setup import init_db
+from errors import api_error, register_error_handlers, register_security_headers
+from extensions import get_db, init_extensions
+from routes import register_blueprints
+
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+    _validate_config(app)
+
+    init_extensions(app)
+    register_error_handlers(app)
+    register_security_headers(app)
+    register_blueprints(app)
+
+    @app.get('/')
+    def home():
+        return render_template('index.html')
+
+    @app.get('/health')
+    def health():
+        if not app.extensions.get('db_ready') or not app.extensions.get('indexes_ready'):
+            return api_error('DATABASE_UNAVAILABLE', 'Database is unavailable.', 503)
+
+        try:
+            get_db().client.admin.command('ping')
+        except PyMongoError:
+            app.logger.exception('Health check database ping failed')
+            return api_error('DATABASE_UNAVAILABLE', 'Database is unavailable.', 503)
+
+        return jsonify({
+            'status': 'ok',
+            'database': 'ok',
+            'indexes': 'ok',
+            'transactions_supported': bool(app.extensions.get('transactions_supported')),
+        })
+
+    with app.app_context():
+        init_db(app)
+
+    return app
+
+
+def _validate_config(app):
+    missing = []
+    if not app.config.get('MONGO_URI'):
+        missing.append('MONGO_URI')
+    if not app.config.get('SECRET_KEY'):
+        missing.append('JWT_SECRET')
+    if missing:
+        names = ', '.join(missing)
+        raise RuntimeError(f'Missing required environment configuration: {names}')
+
+
+app = create_app()
+
+
+if __name__ == '__main__':
+    app.run(host=app.config['HOST'], port=app.config['PORT'], debug=app.config['DEBUG'])
