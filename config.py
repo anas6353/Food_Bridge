@@ -41,7 +41,7 @@ class Config:
     CACHE_TYPE = 'SimpleCache'
     CACHE_DEFAULT_TIMEOUT = _int_env('CACHE_DEFAULT_TIMEOUT', 30)
     RATELIMIT_STORAGE_URI = os.getenv('RATELIMIT_STORAGE_URI', 'memory://')
-    RATELIMIT_DEFAULT = os.getenv('RATELIMIT_DEFAULT', '300 per minute')
+    RATELIMIT_DEFAULT = os.getenv('RATELIMIT_DEFAULT', '200 per hour')
 
     HOST = os.getenv('HOST', '127.0.0.1')
     PORT = _int_env('PORT', 5000)

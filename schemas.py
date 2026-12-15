@@ -8,6 +8,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     StrictInt,
     field_validator,
     model_validator,
@@ -131,4 +132,23 @@ class UserOut(BaseModel):
 
 class OrderCreate(StrictInput):
     listing_id: str = Field(min_length=1)
+    qty: StrictInt = Field(ge=1)
+
+
+class UserActiveUpdate(StrictInput):
+    is_active: StrictBool
+
+
+class AiTitleInput(StrictInput):
+    title: str = Field(min_length=3, max_length=80)
+
+    @field_validator('title', mode='before')
+    @classmethod
+    def normalize_title(cls, value):
+        if isinstance(value, str):
+            return ' '.join(value.split())
+        return value
+
+
+class AiPriceRequest(AiTitleInput):
     qty: StrictInt = Field(ge=1)
