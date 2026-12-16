@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from pymongo import MongoClient
 
-from config import Config
+from config import Config   #Large data
 from utils.auth import hash_password
 
 
@@ -32,6 +32,20 @@ DESCRIPTIONS = [
     'Prepared today and kept covered before collection.',
     'Good quality surplus portions from a community kitchen.',
     'Please collect promptly and reheat thoroughly before eating.',
+]
+LOCATION_NAMES = [
+    'Gulberg, Lahore',
+    'DHA Phase 5, Lahore',
+    'Johar Town, Lahore',
+    'Model Town, Lahore',
+    'Bahria Town, Lahore',
+    'Wapda Town, Lahore',
+    'Garden Town, Lahore',
+    'Iqbal Town, Lahore',
+    'Cantt, Lahore',
+    'Faisal Town, Lahore',
+    'Samanabad, Lahore',
+    'Township, Lahore',
 ]
 
 
@@ -76,6 +90,7 @@ def build_listing(owner_id, lat, lng, now):
         'location': {
             'type': 'Point',
             'coordinates': random_nearby_point(lat, lng),
+            'label': random.choice(LOCATION_NAMES),
         },
         'status': 'active',
         'created_at': now - timedelta(seconds=random.uniform(0, 7 * 86400)),

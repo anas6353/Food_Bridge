@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Update your FoodBridge profile, photo and pickup location.">
+  <title>Profile | FoodBridge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="/" aria-label="FoodBridge home">FoodBridge</a>
+      <a class="quiet-link" href="/">Back to listings</a>
+    </div>
+  </header>
+
+  <main class="profile-main">
+    <div class="profile-layout">
+      <aside class="profile-aside" aria-labelledby="profile-name-heading">
+        <div class="profile-avatar" id="profile-avatar" aria-hidden="true">FB</div>
+        <div class="avatar-actions">
+          <label class="avatar-button" for="avatar-input">Choose photo</label>
+          <input class="sr-only" type="file" id="avatar-input" accept="image/jpeg,image/png">
+          <button class="avatar-button" id="avatar-remove" type="button">Remove</button>
+        </div>
+        <p class="field-error" id="avatar-input-error" data-error-for="avatar-input"></p>
+        <h1 id="profile-name-heading">Your profile</h1>
+        <p>Your name and pickup area appear with the food you post.</p>
+      </aside>
+
+      <section class="profile-form-wrap" aria-labelledby="profile-form-title">
+        <div class="profile-form-head">
+          <h2 id="profile-form-title">Details</h2>
+          <p>Keep this current so neighbours know where to meet you.</p>
+        </div>
+
+        <form id="profile-form" novalidate>
+          <p class="form-error" hidden></p>
+
+          <div class="field">
+            <label for="profile-name">Name</label>
+            <input type="text" id="profile-name" autocomplete="name" minlength="2" maxlength="60" required>
+            <p class="field-error" id="profile-name-error" data-error-for="profile-name"></p>
+          </div>
+
+          <div class="field">
+            <label for="profile-email">Email address</label>
+            <input type="email" id="profile-email" autocomplete="email" readonly>
+            <p class="field-hint">Email changes are not available yet.</p>
+          </div>
+
+          <div class="field">
+            <label for="profile-bio">About you</label>
+            <textarea id="profile-bio" maxlength="200" placeholder="I cook at home and often have extra biryani or snacks after events."></textarea>
+            <p class="field-hint">Up to 200 characters.</p>
+            <p class="field-error" id="profile-bio-error" data-error-for="profile-bio"></p>
+          </div>
+
+          <div class="field">
+            <label for="profile-location-label">Pickup area</label>
+            <input type="text" id="profile-location-label" maxlength="80" placeholder="Gulberg, Lahore">
+            <p class="field-error" id="profile-location-label-error" data-error-for="profile-location-label"></p>
+          </div>
+
+          <div class="location-box">
+            <div class="location-box-head">
+              <p class="location-box-title">Saved coordinates</p>
+              <button class="btn btn-secondary btn-small" id="profile-use-location" type="button">Use current location</button>
+            </div>
+            <p class="location-box-copy" id="profile-location-note">Add a pickup area and coordinates so your listings can be found.</p>
+            <div class="coordinate-grid">
+              <div class="field">
+                <label for="profile-lat">Latitude</label>
+                <input type="number" id="profile-lat" step="any" min="-90" max="90" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="profile-lng">Longitude</label>
+                <input type="number" id="profile-lng" step="any" min="-180" max="180" inputmode="decimal">
+              </div>
+            </div>
+            <p class="field-error" id="profile-lat-error" data-error-for="profile-lat"></p>
+          </div>
+
+          <div class="profile-save">
+            <button class="btn" id="profile-save" type="submit">Save profile</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+</body>
+</html>

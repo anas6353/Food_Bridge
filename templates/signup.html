@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Join FoodBridge to share or find surplus food within 10 km.">
+  <title>Create an account | FoodBridge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-story" aria-labelledby="auth-wordmark">
+      <div class="auth-story-mark">
+        <h1 class="wordmark" id="auth-wordmark">FoodBridge</h1>
+        <p class="story-tagline">Surplus food, shared with people nearby.</p>
+      </div>
+
+      <ol class="story-steps" aria-label="How FoodBridge works">
+        <li><span class="step-number">01</span><span>Post what you have</span></li>
+        <li><span class="step-number">02</span><span>Neighbours within 10 km see it</span></li>
+        <li><span class="step-number">03</span><span>Collect or buy</span></li>
+      </ol>
+
+      <p class="story-footer">A samosa tray, a few plates of biryani, or rasmalai left from a family gathering can still find a good home.</p>
+    </section>
+
+    <section class="auth-form-side" aria-labelledby="signup-title">
+      <div class="auth-form-wrap">
+        <p class="eyebrow">Join the table</p>
+        <h2 class="auth-title" id="signup-title">Create your account</h2>
+        <p class="auth-intro">Use your real name so neighbours know who they are meeting.</p>
+
+        <form id="signup-form" novalidate>
+          <p class="form-error" id="signup-form-error" hidden></p>
+
+          <div class="field">
+            <label for="signup-name">Your name</label>
+            <input
+              type="text"
+              id="signup-name"
+              name="name"
+              autocomplete="name"
+              minlength="2"
+              maxlength="80"
+              required
+            >
+            <p class="field-error" id="signup-name-error" data-error-for="signup-name"></p>
+          </div>
+
+          <div class="field">
+            <label for="signup-email">Email address</label>
+            <input
+              type="email"
+              id="signup-email"
+              name="email"
+              autocomplete="email"
+              inputmode="email"
+              spellcheck="false"
+              required
+            >
+            <p class="field-error" id="signup-email-error" data-error-for="signup-email"></p>
+          </div>
+
+          <div class="field">
+            <label for="signup-password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="signup-password"
+                name="password"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="72"
+                required
+              >
+              <button class="password-toggle" id="signup-password-toggle" type="button" aria-label="Show password">Show</button>
+            </div>
+            <p class="field-hint">At least 8 characters.</p>
+            <p class="field-error" id="signup-password-error" data-error-for="signup-password"></p>
+          </div>
+
+          <button class="btn btn-block auth-submit" id="signup-submit" type="submit">Create account</button>
+        </form>
+
+        <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/signup.js') }}"></script>
+</body>
+</html>

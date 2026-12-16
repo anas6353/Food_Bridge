@@ -42,6 +42,9 @@ def public_user(user):
         'role': user['role'],
         'is_active': user['is_active'],
         'created_at': serialize_value(user['created_at']),
+        'bio': user.get('bio', ''),
+        'avatar': user.get('avatar'),
+        'location': serialize_value(user.get('location')),
     }
 
 

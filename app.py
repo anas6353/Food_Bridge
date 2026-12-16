@@ -20,7 +20,19 @@ def create_app(config_class=Config):
 
     @app.get('/')
     def home():
-        return render_template('index.html')
+        return render_template('app.html')
+
+    @app.get('/login')
+    def login_page():
+        return render_template('login.html')
+
+    @app.get('/signup')
+    def signup_page():
+        return render_template('signup.html')
+
+    @app.get('/profile')
+    def profile_page():
+        return render_template('profile.html')
 
     @app.get('/health')
     def health():
@@ -47,14 +59,20 @@ def create_app(config_class=Config):
 
 
 def _validate_config(app):
-    missing = []
     if not app.config.get('MONGO_URI'):
-        missing.append('MONGO_URI')
-    if not app.config.get('SECRET_KEY'):
-        missing.append('JWT_SECRET')
-    if missing:
-        names = ', '.join(missing)
-        raise RuntimeError(f'Missing required environment configuration: {names}')
+        raise RuntimeError(
+            'MONGO_URI is required. Set it in .env before starting FoodBridge.'
+        )
+
+    secret = (app.config.get('JWT_SECRET') or '').strip()
+    if not secret:
+        raise RuntimeError(
+            'JWT_SECRET is required. Set a long random JWT_SECRET in .env before starting FoodBridge.'
+        )
+    if secret == 'replace-with-a-long-random-secret':
+        raise RuntimeError(
+            'JWT_SECRET is still the example placeholder. Set a long random JWT_SECRET in .env.'
+        )
 
 
 app = create_app()

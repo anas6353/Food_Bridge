@@ -1,5 +1,5 @@
 from pymongo.errors import PyMongoError
-
+#Indexes
 
 def create_indexes(db):
     # Fast login/lookup and database-enforced uniqueness for accounts.
@@ -13,7 +13,7 @@ def create_indexes(db):
 
     # Supports a buyer's recent-orders listing without scanning.
     db.orders.create_index([('buyer_id', 1), ('created_at', -1)])
-
+#Transactions
 
 def detect_transaction_support(client):
     hello = client.admin.command('hello')

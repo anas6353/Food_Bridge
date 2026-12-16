@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-
+#Query optimization
 
 DEFAULT_PER_PAGE = 20
 MAX_PER_PAGE = 50

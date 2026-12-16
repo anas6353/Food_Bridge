@@ -11,7 +11,7 @@ from schemas import OrderCreate
 from utils.auth import login_required
 from utils.objectid import to_object_id
 from utils.pagination import pagination_meta, parse_pagination
-from utils.serializers import serialize_doc, serialize_docs
+from utils.serializers import serialize_value
 
 
 orders_bp = Blueprint('orders', __name__, url_prefix='/api/orders')
@@ -47,14 +47,24 @@ def create_order():
     if listing['owner_id'] == buyer_id:
         return api_error('FORBIDDEN', 'You cannot buy your own listing.', 403)
 
+    seller = db.users.find_one({'_id': listing['owner_id']}, {'name': 1})
+    seller_name = (seller or {}).get('name') or 'Unknown seller'
+
     now = datetime.now(timezone.utc)
-    order_filter = {
+    order_filter = {  #Concurrency
         '_id': listing_id,
         'status': 'active',
         'qty_left': {'$gte': data.qty},
     }
     quantity_update = {'$inc': {'qty_left': -data.qty}}
-    projection = {'price': 1, 'owner_id': 1, 'qty_left': 1}
+    projection = {
+        'title': 1,
+        'type': 1,
+        'price': 1,
+        'owner_id': 1,
+        'qty_left': 1,
+        'location': 1,
+    }
 
     if current_app.extensions.get('transactions_supported'):
         order = _create_order_with_transaction(
@@ -65,6 +75,7 @@ def create_order():
             buyer_id,
             data.qty,
             now,
+            seller_name,
         )
         if order is None:
             return api_error('CONFLICT', 'Listing is unavailable.', 409)
@@ -77,23 +88,68 @@ def create_order():
             buyer_id,
             data.qty,
             now,
+            seller_name,
         )
         if order is None:
             return api_error('CONFLICT', 'Listing is unavailable.', 409)
 
     cache.clear()
-    return jsonify({'order': serialize_doc(order)}), 201
+    return jsonify({'order': _public_order(order)}), 201
 
 
-def _new_order(updated, buyer_id, qty, now):
+def _new_order(updated, buyer_id, qty, now, seller_name):
+    price_each = float(updated.get('price') or 0)
+    listing_location = updated.get('location') or {}
+    coordinates = listing_location.get('coordinates')
+    if not isinstance(coordinates, list) or len(coordinates) != 2:
+        coordinates = []
     return {
         'listing_id': updated['_id'],
         'buyer_id': buyer_id,
         'seller_id': updated['owner_id'],
+        'listing_title': updated.get('title') or 'Unknown item',
+        'listing_type': updated.get('type'),
+        'price_each': price_each,
+        'location': {
+            'label': listing_location.get('label') or 'Location not recorded',
+            'coordinates': coordinates,
+        },
+        'seller_name': seller_name,
         'qty': qty,
-        'total_price': float(updated.get('price') or 0) * qty,
+        'total_price': price_each * qty,
         'status': 'confirmed',
         'created_at': now,
+    }
+
+
+def _public_order(order):
+    order_id = str(order.get('_id') or '')
+    listing_location = order.get('location') or {}
+    coordinates = listing_location.get('coordinates')
+    if not isinstance(coordinates, list) or len(coordinates) != 2:
+        coordinates = []
+
+    qty = order.get('qty') or 0
+    total_price = float(order.get('total_price') or 0)
+    price_each = order.get('price_each')
+    if price_each is None and qty:
+        price_each = total_price / qty
+
+    return {
+        'id': order_id,
+        'order_no': order_id[-6:].upper(),
+        'listing_title': order.get('listing_title') or 'Unknown item',
+        'listing_type': order.get('listing_type'),
+        'price_each': float(price_each) if price_each is not None else None,
+        'qty': qty,
+        'total_price': total_price,
+        'status': order.get('status') or 'confirmed',
+        'created_at': serialize_value(order.get('created_at')),
+        'seller_name': order.get('seller_name') or 'Unknown seller',
+        'location': {
+            'label': listing_location.get('label') or 'Location not recorded',
+            'coordinates': coordinates,
+        },
     }
 
 
@@ -105,6 +161,7 @@ def _create_order_with_transaction(
     buyer_id,
     qty,
     now,
+    seller_name,
 ):
     try:
         with db.client.start_session() as session:
@@ -119,7 +176,7 @@ def _create_order_with_transaction(
                 if updated is None:
                     raise OrderConflict()
 
-                order = _new_order(updated, buyer_id, qty, now)
+                order = _new_order(updated, buyer_id, qty, now, seller_name)
                 result = db.orders.insert_one(order, session=session)
                 order['_id'] = result.inserted_id
 
@@ -142,6 +199,7 @@ def _create_order_atomic(
     buyer_id,
     qty,
     now,
+    seller_name,
 ):
     updated = db.listings.find_one_and_update(
         order_filter,
@@ -152,7 +210,7 @@ def _create_order_atomic(
     if updated is None:
         return None
 
-    order = _new_order(updated, buyer_id, qty, now)
+    order = _new_order(updated, buyer_id, qty, now, seller_name)
     inserted_id = None
     try:
         result = db.orders.insert_one(order)
@@ -197,15 +255,20 @@ def my_orders():
             'buyer_id': 1,
             'seller_id': 1,
             'qty': 1,
+            'listing_title': 1,
+            'listing_type': 1,
+            'price_each': 1,
             'total_price': 1,
             'status': 1,
             'created_at': 1,
+            'seller_name': 1,
+            'location': 1,
         },
     ).sort('created_at', -1).skip(pagination.skip).limit(pagination.limit)
 
     meta = pagination_meta(pagination, total)
     return jsonify({
-        'items': serialize_docs(orders),
+        'items': [_public_order(order) for order in orders],
         'page': meta['page'],
         'limit': meta['per_page'],
         'total': meta['total'],

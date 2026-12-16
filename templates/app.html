@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Find and share surplus food within 10 km on FoodBridge.">
+  <title>FoodBridge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="/" aria-label="FoodBridge home">FoodBridge</a>
+
+      <nav class="main-tabs" aria-label="Main sections">
+        <button class="tab-button" id="tab-nearby" type="button" data-tab="nearby" aria-current="page">Nearby</button>
+        <button class="tab-button" id="tab-add" type="button" data-tab="add">Add listing</button>
+        <button class="tab-button" id="tab-orders" type="button" data-tab="orders">My orders</button>
+        <button class="tab-button" id="tab-admin" type="button" data-tab="admin" hidden>Admin</button>
+      </nav>
+
+      <div class="user-area">
+        <button
+          class="user-menu-button"
+          id="user-menu-button"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="user-menu"
+        >
+          <span class="avatar" id="user-avatar" aria-hidden="true">FB</span>
+          <span class="user-name" id="user-name">Your account</span>
+        </button>
+        <div class="user-menu" id="user-menu" role="menu" hidden>
+          <a href="/profile" role="menuitem">Profile</a>
+          <button id="logout-button" type="button" role="menuitem">Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="app-panel" id="nearby-panel" aria-labelledby="nearby-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Within 10 km</p>
+          <h1 class="panel-title" id="nearby-title">Food around you</h1>
+          <p class="panel-subtitle">Fresh postings from kitchens and shops close by.</p>
+        </div>
+        <div class="location-line">
+          <span id="nearby-location-label">Finding your location...</span>
+          <button class="text-button" id="nearby-use-location" type="button">Use my location</button>
+        </div>
+      </div>
+
+      <details class="nearby-location">
+        <summary class="quiet-link">Change search location</summary>
+        <div class="coordinate-grid">
+          <div class="field">
+            <label for="nearby-lat">Latitude</label>
+            <input type="number" id="nearby-lat" step="any" min="-90" max="90" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="nearby-lng">Longitude</label>
+            <input type="number" id="nearby-lng" step="any" min="-180" max="180" inputmode="decimal">
+          </div>
+          <button class="btn btn-secondary btn-small" id="nearby-location-update" type="button">Update</button>
+        </div>
+        <p class="inline-note" id="nearby-location-note">Use the location saved in your profile, or enter coordinates.</p>
+      </details>
+
+      <div class="filter-row" role="group" aria-label="Filter nearby food">
+        <button class="filter-chip" id="filter-all" type="button" data-type="" aria-pressed="true">All</button>
+        <button class="filter-chip" id="filter-free" type="button" data-type="donate" aria-pressed="false">Free</button>
+        <button class="filter-chip" id="filter-sale" type="button" data-type="sell" aria-pressed="false">For sale</button>
+      </div>
+
+      <div id="nearby-list" aria-live="polite" aria-busy="false"></div>
+      <div class="load-more-wrap">
+        <button class="btn btn-secondary btn-small" id="nearby-more" type="button" hidden>Load more</button>
+      </div>
+    </section>
+
+    <section class="app-panel" id="add-panel" aria-labelledby="add-title" hidden>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Share what is left</p>
+          <h1 class="panel-title" id="add-title">Add a listing</h1>
+          <p class="panel-subtitle">Keep it clear and honest so the right person can collect it.</p>
+        </div>
+      </div>
+
+      <div class="form-shell">
+        <form class="listing-form" id="listing-form" novalidate>
+          <p class="form-error" hidden></p>
+
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="listing-title">Food name</label>
+              <input type="text" id="listing-title" maxlength="80" placeholder="Chicken Biryani (5 plates)" required>
+              <p class="field-hint">Use a name such as Samosa, Rasmalai, or a code like Rasmalai #003.</p>
+              <p class="field-error" id="listing-title-error" data-error-for="listing-title"></p>
+            </div>
+
+            <div class="field field-full">
+              <p class="field-label" id="listing-type-label">Listing type</p>
+              <div class="choice-row" role="radiogroup" aria-labelledby="listing-type-label">
+                <input type="radio" name="listing-type" id="listing-type-free" value="donate" checked>
+                <label for="listing-type-free">Free</label>
+                <input type="radio" name="listing-type" id="listing-type-sell" value="sell">
+                <label for="listing-type-sell">For sale</label>
+              </div>
+              <p class="field-error" id="listing-type-error" data-error-for="listing-type-sell"></p>
+            </div>
+
+            <div class="field" id="price-field" hidden>
+              <div class="field-label-row">
+                <label for="listing-price">Price in PKR</label>
+                <button class="ai-button" id="ai-price-button" type="button">AI Price</button>
+              </div>
+              <input type="number" id="listing-price" min="1" step="1" inputmode="decimal">
+              <p class="field-error" id="listing-price-error" data-error-for="listing-price"></p>
+            </div>
+
+            <div class="field">
+              <label for="listing-qty">Quantity</label>
+              <input type="number" id="listing-qty" min="1" step="1" value="1" inputmode="numeric" required>
+              <p class="field-error" id="listing-qty-error" data-error-for="listing-qty"></p>
+            </div>
+
+            <div class="field">
+              <label for="listing-hours">Available for</label>
+              <select id="listing-hours">
+                <option value="6">6 hours</option>
+                <option value="12">12 hours</option>
+                <option value="24" selected>24 hours</option>
+                <option value="48">48 hours</option>
+                <option value="72">72 hours</option>
+              </select>
+              <p class="field-error" id="listing-hours-error" data-error-for="listing-hours"></p>
+            </div>
+
+            <div class="field field-full">
+              <div class="field-label-row">
+                <label for="listing-description">Description</label>
+                <button class="ai-button" id="ai-describe-button" type="button">AI Description</button>
+              </div>
+              <textarea id="listing-description" maxlength="500" placeholder="Cooked this afternoon, packed in a clean tray. Pick up from the main gate."></textarea>
+              <p class="field-error" id="listing-description-error" data-error-for="listing-description"></p>
+            </div>
+          </div>
+
+          <div class="location-box">
+            <div class="location-box-head">
+              <p class="location-box-title">Pickup location</p>
+              <button class="btn btn-secondary btn-small" id="listing-use-location" type="button">Use my current location</button>
+            </div>
+            <p class="location-box-copy" id="listing-location-status">Using the location saved in your profile.</p>
+            <div class="field">
+              <div class="field-label-row">
+                <label for="listing-location-label">Location name</label>
+                <button class="ai-button" id="listing-detect-area" type="button">Detect area name</button>
+              </div>
+              <input type="text" id="listing-location-label" maxlength="80" placeholder="Khayaban-e-Zafar, Lahore" required>
+              <p class="field-hint">Neighbourhood, street or landmark. You can always edit this.</p>
+              <p class="field-error" id="listing-location-label-error" data-error-for="listing-location-label"></p>
+            </div>
+            <div class="coordinate-grid">
+              <div class="field">
+                <label for="listing-lat">Latitude</label>
+                <input type="number" id="listing-lat" step="any" min="-90" max="90" inputmode="decimal" required>
+              </div>
+              <div class="field">
+                <label for="listing-lng">Longitude</label>
+                <input type="number" id="listing-lng" step="any" min="-180" max="180" inputmode="decimal" required>
+              </div>
+            </div>
+            <p class="field-error" id="listing-location-error" data-error-for="listing-lat"></p>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn" id="listing-submit" type="submit">Publish listing</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="app-panel" id="orders-panel" aria-labelledby="orders-title" hidden>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Your pickups</p>
+          <h1 class="panel-title" id="orders-title">My orders</h1>
+          <p class="panel-subtitle">A record of the food you have claimed.</p>
+        </div>
+      </div>
+      <div class="orders-list" id="orders-list" aria-live="polite"></div>
+      <div class="load-more-wrap">
+        <button class="btn btn-secondary btn-small" id="orders-more" type="button" hidden>Load more</button>
+      </div>
+    </section>
+
+    <section class="app-panel" id="admin-panel" aria-labelledby="admin-title" hidden>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Operations</p>
+          <h1 class="panel-title" id="admin-title">Admin</h1>
+          <p class="panel-subtitle">A simple view of listings, orders and member access.</p>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="admin-stats-cards" aria-live="polite"></div>
+
+      <div class="admin-block">
+        <div class="admin-block-head">
+          <h3>Listings this week</h3>
+          <span class="muted">Last 7 days</span>
+        </div>
+        <div class="chart" id="admin-chart" aria-label="Listings created in the last seven days"></div>
+      </div>
+
+      <div class="admin-block">
+        <div class="admin-block-head">
+          <h3>Top donors</h3>
+        </div>
+        <div id="admin-donors"></div>
+      </div>
+
+      <div class="admin-block">
+        <div class="admin-block-head">
+          <h3>People</h3>
+          <span class="muted" id="admin-users-page">Page 1</span>
+        </div>
+        <div class="table-wrap">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Joined</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-body"></tbody>
+          </table>
+        </div>
+        <div class="table-actions">
+          <button class="btn btn-secondary btn-small" id="admin-users-prev" type="button">Previous</button>
+          <button class="btn btn-secondary btn-small" id="admin-users-next" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dialog" id="order-dialog" aria-labelledby="order-dialog-title">
+    <form id="order-form" novalidate>
+      <h2 id="order-dialog-title">Get this food</h2>
+      <p id="order-dialog-copy">Choose how many portions you need.</p>
+      <div class="field">
+        <label for="order-qty">Quantity</label>
+        <input type="number" id="order-qty" min="1" step="1" value="1" inputmode="numeric" required>
+        <p class="field-error" id="order-qty-error" data-error-for="order-qty"></p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary btn-small" id="order-cancel" type="button">Cancel</button>
+        <button class="btn btn-small" id="order-submit" type="submit">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

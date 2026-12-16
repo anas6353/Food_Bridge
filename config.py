@@ -22,7 +22,18 @@ def _bool_env(name, default=False):
     value = os.getenv(name)
     if value is None:
         return default
-    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+    # Debug is opt-in only with an explicit 1.
+    return value.strip() == '1'
+
+
+def _str_env(name):
+    value = os.getenv(name, '')
+    if value is None:
+        return ''
+    value = value.lstrip('\ufeff').strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+        value = value[1:-1].strip()
+    return value
 
 
 class Config:
@@ -34,8 +45,8 @@ class Config:
     JWT_SECRET = SECRET_KEY
     JWT_EXPIRY_SECONDS = _int_env('JWT_EXPIRY_SECONDS', 3600)
 
-    GEMINI_KEY = os.getenv('GEMINI_KEY', '').strip()
-    GEMINI_MODEL = os.getenv('GEMINI_MODEL', '').strip()
+    GEMINI_KEY = _str_env('GEMINI_API_KEY') or _str_env('GEMINI_KEY')
+    GEMINI_MODEL = _str_env('GEMINI_MODEL') or 'gemini-2.5-flash'
 
     MAX_CONTENT_LENGTH = _int_env('MAX_CONTENT_LENGTH', 1024 * 1024)
     CACHE_TYPE = 'SimpleCache'

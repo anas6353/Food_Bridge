@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to FoodBridge and share surplus food with people nearby.">
+  <title>Sign in | FoodBridge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-story" aria-labelledby="auth-wordmark">
+      <div class="auth-story-mark">
+        <h1 class="wordmark" id="auth-wordmark">FoodBridge</h1>
+        <p class="story-tagline">Surplus food, shared with people nearby.</p>
+      </div>
+
+      <ol class="story-steps" aria-label="How FoodBridge works">
+        <li><span class="step-number">01</span><span>Post what you have</span></li>
+        <li><span class="step-number">02</span><span>Neighbours within 10 km see it</span></li>
+        <li><span class="step-number">03</span><span>Collect or buy</span></li>
+      </ol>
+
+      <p class="story-footer">Made for neighbourhood kitchens, family restaurants and anyone with food left at the end of the day.</p>
+    </section>
+
+    <section class="auth-form-side" aria-labelledby="login-title">
+      <div class="auth-form-wrap">
+        <p class="eyebrow">Welcome back</p>
+        <h2 class="auth-title" id="login-title">Sign in to FoodBridge</h2>
+        <p class="auth-intro">Pick up where you left off with food nearby.</p>
+
+        <form id="login-form" novalidate>
+          <p class="form-error" id="login-form-error" hidden></p>
+
+          <div class="field">
+            <label for="login-email">Email address</label>
+            <input
+              type="email"
+              id="login-email"
+              name="email"
+              autocomplete="email"
+              inputmode="email"
+              spellcheck="false"
+              required
+            >
+            <p class="field-error" id="login-email-error" data-error-for="login-email"></p>
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                autocomplete="current-password"
+                required
+              >
+              <button class="password-toggle" id="login-password-toggle" type="button" aria-label="Show password">Show</button>
+            </div>
+            <p class="field-error" id="login-password-error" data-error-for="login-password"></p>
+          </div>
+
+          <button class="btn btn-block auth-submit" id="login-submit" type="submit">Sign in</button>
+        </form>
+
+        <p class="auth-switch">New here? <a href="/signup">Create an account</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

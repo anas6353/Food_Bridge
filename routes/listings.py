@@ -95,7 +95,7 @@ def nearby_listings():
     query = {'status': 'active'}
     if listing_type:
         query['type'] = listing_type
-
+#Aggregation
     pipeline = [
         {
             '$geoNear': {
@@ -116,7 +116,8 @@ def nearby_listings():
                 'type': 1,
                 'price': 1,
                 'qty_left': 1,
-                'location': 1,
+                'location.label': 1,
+                'location.coordinates': 1,
                 'expires_at': 1,
                 'distanceMeters': 1,
             }

@@ -6,11 +6,11 @@ from pymongo.errors import DuplicateKeyError
 
 from errors import api_error, validation_error
 from extensions import get_db, limiter
-from schemas import UserCreate, UserLogin
+from schemas import ProfileUpdate, UserCreate, UserLogin
 from utils.auth import (
     create_access_token,
     hash_password,
-    login_required,
+    login_required,                 #Access control
     public_user,
     verify_password,
 )
@@ -29,7 +29,7 @@ def register():
     try:
         data = UserCreate(**payload)
     except ValidationError as exc:
-        return validation_error(exc, 400)
+        return validation_error(exc, 422)
 
     db = get_db()
     if db.users.find_one({'email': data.email}, {'_id': 1}):
@@ -75,7 +75,8 @@ def login():
     token = create_access_token(user)
     return jsonify({
         'token': token,
-        'expires_in': 3600,
+        'expires_in': 3600,                     
+
         'user': public_user(user),
     })
 
@@ -84,3 +85,39 @@ def login():
 @login_required
 def me():
     return jsonify({'user': public_user(g.current_user)})
+
+
+@auth_bp.patch('/me')
+@login_required
+@limiter.limit('10 per minute')
+def update_me():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return api_error('BAD_REQUEST', 'JSON body required.', 400)
+
+    try:
+        data = ProfileUpdate(**payload)
+    except ValidationError as exc:
+        return validation_error(exc, 422)
+
+    update = {}
+    if 'name' in data.model_fields_set:
+        update['name'] = data.name
+    if 'bio' in data.model_fields_set:
+        update['bio'] = data.bio or ''
+    if 'avatar' in data.model_fields_set:
+        update['avatar'] = data.avatar
+    if 'location' in data.model_fields_set:
+        update['location'] = (
+            {
+                'label': data.location.label,
+                'coordinates': data.location.coordinates,
+            }
+            if data.location is not None
+            else None
+        )
+
+    db = get_db()
+    db.users.update_one({'_id': g.current_user['_id']}, {'$set': update})
+    user = db.users.find_one({'_id': g.current_user['_id']}, {'password_hash': 0})
+    return jsonify({'user': public_user(user)})
